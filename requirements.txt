@@ -1,0 +1,25 @@
+# BookDork · requirements.txt
+# Dependencias del backend Python
+# Instalar con: pip install -r requirements.txt
+
+# ── Servidor web ───────────────────────────────────────────────────
+fastapi==0.115.0          # Framework web async
+hypercorn[h3]==0.17.3     # Servidor ASGI con soporte HTTP/3 y QUIC
+
+# ── Meilisearch ────────────────────────────────────────────────────
+meilisearch-python-sdk==3.1.0   # Cliente async de Meilisearch
+
+# ── Validación y configuración ─────────────────────────────────────
+pydantic==2.7.4
+pydantic-settings==2.3.4        # Para BaseSettings con .env
+python-dotenv==1.0.1
+
+# ── Rate limiting ───────────────────────────────────────────────────
+slowapi==0.1.9                  # Rate limiting para FastAPI
+
+# ── Criptografía (TLS/nonce) ────────────────────────────────────────
+cryptography==42.0.8
+
+# ── Utilidades ─────────────────────────────────────────────────────
+aiofiles==23.2.1                # Archivos estáticos async
+uvicorn[standard]==0.30.1       # Para desarrollo local (sin HTTP/3)

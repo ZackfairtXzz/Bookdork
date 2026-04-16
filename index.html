@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <!-- ═══════════════════════════════════════════════════════════════════
+       BookDork — Buscador de Libros con Google Dorks + Meilisearch
+       Versión: 1.0.0  |  HTTP/3 Ready  |  Dark Mode anti-fatiga visual
+  ═══════════════════════════════════════════════════════════════════ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ── SEGURIDAD: CSP — el servidor reemplaza NONCE_VALUE por request ── -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+                 script-src 'self' 'nonce-NONCE_VALUE';
+                 style-src  'self' 'nonce-NONCE_VALUE' https://fonts.googleapis.com;
+                 font-src   'self' https://fonts.gstatic.com;
+                 connect-src 'self';
+                 img-src    'self' data: https:;
+                 frame-ancestors 'none';
+                 base-uri  'self';
+                 form-action 'self';" />
+  <meta http-equiv="X-Frame-Options"        content="DENY" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Permissions-Policy"     content="geolocation=(), microphone=(), camera=()" />
+  <meta name="referrer"                     content="strict-origin-when-cross-origin" />
+
+  <!-- ── SEO ───────────────────────────────────────────────────────── -->
+  <meta name="description"
+        content="BookDork — Encuentra libros PDF, EPUB y más con búsqueda avanzada Google Dorks y corrección ortográfica automática." />
+  <meta name="robots" content="index, follow" />
+  <title>BookDork — Buscador de Libros</title>
+
+  <!-- ── FUENTES ───────────────────────────────────────────────────── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
+        rel="stylesheet" nonce="NONCE_VALUE" />
+
+  <!-- ── ESTILOS (cada archivo tiene su responsabilidad) ───────────── -->
+  <link rel="stylesheet" href="css/variables.css"  nonce="NONCE_VALUE" />
+  <link rel="stylesheet" href="css/reset.css"      nonce="NONCE_VALUE" />
+  <link rel="stylesheet" href="css/layout.css"     nonce="NONCE_VALUE" />
+  <link rel="stylesheet" href="css/components.css" nonce="NONCE_VALUE" />
+  <link rel="stylesheet" href="css/animations.css" nonce="NONCE_VALUE" />
+  <link rel="stylesheet" href="css/responsive.css" nonce="NONCE_VALUE" />
+</head>
+
+<body>
+
+  <!-- ░░░░░ FONDO ANIMADO (canvas) ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- ░░░░░ CABECERA ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <header class="site-header" role="banner">
+    <a href="/" class="logo" aria-label="BookDork — volver al inicio">
+      <span class="logo-hex" aria-hidden="true">⬡</span>
+      <span class="logo-text">Book<em>Dork</em></span>
+    </a>
+    <nav class="header-nav" aria-label="Navegación principal">
+      <a href="#how"   class="nav-link">Cómo funciona</a>
+      <a href="#about" class="nav-link">Acerca</a>
+      <span class="nav-badge" aria-label="Versión beta">BETA</span>
+    </nav>
+  </header>
+
+  <!-- ░░░░░ CONTENIDO PRINCIPAL ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <main id="main" role="main">
+
+    <!-- ╌╌╌ HERO ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ -->
+    <section class="hero" aria-labelledby="hero-title">
+
+      <p class="hero-eyebrow" aria-hidden="true">
+        <span class="pulse-dot"></span>
+        Motor de búsqueda de libros · Dorks + Meilisearch
+      </p>
+
+      <h1 id="hero-title" class="hero-title">
+        Encuentra cualquier<br />
+        <span class="title-accent">libro</span> en la web
+      </h1>
+
+      <p class="hero-sub">
+        Búsqueda avanzada con Google Dorks y corrección ortográfica inteligente.<br />
+        Solo libros. Sin ruido.
+      </p>
+
+      <!-- ──────── FORMULARIO DE BÚSQUEDA ──────── -->
+      <div class="search-wrapper" role="search">
+
+        <form id="search-form" class="search-form" autocomplete="off" novalidate
+              aria-label="Formulario para buscar libros">
+
+          <!-- Fila principal: input + botón -->
+          <div class="search-row">
+            <div class="search-box" id="search-box">
+              <span class="search-ico" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+              </span>
+
+              <input type="search" id="q" name="q" class="search-input"
+                     placeholder="Título, autor, ISBN, tema…"
+                     aria-label="Buscar libros"
+                     aria-autocomplete="list"
+                     aria-controls="suggestions"
+                     aria-expanded="false"
+                     aria-haspopup="listbox"
+                     maxlength="200"
+                     spellcheck="false"
+                     autocorrect="off"
+                     required />
+
+              <span class="inp-spinner" id="inp-spinner" aria-hidden="true" hidden></span>
+
+              <button type="button" class="clear-btn" id="clear-btn"
+                      aria-label="Limpiar campo de búsqueda" hidden>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6"  y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <button type="submit" class="search-btn" id="search-btn"
+                    aria-label="Ejecutar búsqueda">
+              <span class="btn-label">Buscar</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <!-- Chips de formato -->
+          <div class="fmt-row" role="group" aria-label="Filtrar por formato de archivo">
+            <span class="fmt-label">Formato:</span>
+            <label class="fmt-chip is-active" title="Todos los formatos">
+              <input type="radio" name="fmt" value="all" checked hidden />Todos
+            </label>
+            <label class="fmt-chip" title="PDF — Portable Document Format">
+              <input type="radio" name="fmt" value="pdf" hidden />PDF
+            </label>
+            <label class="fmt-chip" title="EPUB — Electronic Publication">
+              <input type="radio" name="fmt" value="epub" hidden />EPUB
+            </label>
+            <label class="fmt-chip" title="MOBI — Mobipocket">
+              <input type="radio" name="fmt" value="mobi" hidden />MOBI
+            </label>
+            <label class="fmt-chip" title="DjVu — Documento escanéado">
+              <input type="radio" name="fmt" value="djvu" hidden />DjVu
+            </label>
+            <label class="fmt-chip" title="DOC/DOCX — Microsoft Word">
+              <input type="radio" name="fmt" value="doc" hidden />DOC
+            </label>
+          </div>
+
+          <!-- Opciones avanzadas (colapsables con <details>) -->
+          <details class="advanced" id="advanced-panel">
+            <summary class="adv-toggle">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+              Búsqueda avanzada (operadores Google Dork)
+            </summary>
+
+            <div class="adv-grid">
+
+              <div class="field-wrap">
+                <label for="f-site" class="field-lbl">
+                  Sitio específico <span class="lbl-hint">site:</span>
+                </label>
+                <input type="text" id="f-site" name="site" class="field-inp"
+                       placeholder="archive.org, zlibrary.to…"
+                       maxlength="100"
+                       pattern="[a-zA-Z0-9.\-]+" />
+              </div>
+
+              <div class="field-wrap">
+                <label for="f-lang" class="field-lbl">Idioma del libro</label>
+                <select id="f-lang" name="lang" class="field-inp">
+                  <option value="">Cualquiera</option>
+                  <option value="es">Español</option>
+                  <option value="en">Inglés</option>
+                  <option value="pt">Portugués</option>
+                  <option value="fr">Francés</option>
+                  <option value="de">Alemán</option>
+                  <option value="it">Italiano</option>
+                  <option value="zh">Chino</option>
+                </select>
+              </div>
+
+              <div class="field-wrap">
+                <label for="f-year" class="field-lbl">
+                  Año desde <span class="lbl-hint">after:</span>
+                </label>
+                <input type="number" id="f-year" name="year" class="field-inp"
+                       placeholder="ej: 2000" min="1450" max="2025" />
+              </div>
+
+              <div class="field-wrap checkboxes-wrap">
+                <label class="chk-lbl">
+                  <input type="checkbox" id="chk-fuzzy"   name="fuzzy"   checked />
+                  <span class="chk-box"></span>
+                  Corrección ortográfica (Meilisearch fuzzy)
+                </label>
+                <label class="chk-lbl">
+                  <input type="checkbox" id="chk-intitle" name="intitle" checked />
+                  <span class="chk-box"></span>
+                  Solo en título <span class="lbl-hint">intitle:</span>
+                </label>
+                <label class="chk-lbl">
+                  <input type="checkbox" id="chk-intext"  name="intext" />
+                  <span class="chk-box"></span>
+                  También en texto <span class="lbl-hint">intext:</span>
+                </label>
+              </div>
+
+            </div><!-- /adv-grid -->
+          </details>
+
+        </form><!-- /search-form -->
+
+        <!-- Sugerencias / autocomplete -->
+        <ul id="suggestions" class="suggestions" role="listbox"
+            aria-label="Sugerencias de búsqueda" hidden></ul>
+
+      </div><!-- /search-wrapper -->
+
+      <!-- Chips de ejemplo -->
+      <div class="examples" aria-label="Búsquedas de ejemplo rápido">
+        <span class="ex-label">Prueba:</span>
+        <button class="ex-chip" data-q="El Principito Antoine de Saint-Exupéry">El Principito</button>
+        <button class="ex-chip" data-q="Clean Code Robert Martin">Clean Code</button>
+        <button class="ex-chip" data-q="Cien años de soledad García Márquez">García Márquez</button>
+        <button class="ex-chip" data-q="Don Quijote Cervantes">Don Quijote</button>
+        <button class="ex-chip" data-q="Python machine learning">Python ML</button>
+      </div>
+
+    </section><!-- /hero -->
+
+    <!-- ╌╌╌ SECCIÓN DE RESULTADOS ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ -->
+    <section id="results-section" class="results-section"
+             aria-live="polite" aria-atomic="false" hidden>
+
+      <div class="results-bar">
+        <p class="results-count" id="results-count" role="status"></p>
+        <div class="results-tools">
+          <button class="tool-btn" id="btn-grid"
+                  aria-label="Vista cuadrícula" title="Vista cuadrícula">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2">
+              <rect x="3"  y="3"  width="7" height="7" rx="1"/>
+              <rect x="14" y="3"  width="7" height="7" rx="1"/>
+              <rect x="3"  y="14" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </button>
+          <button class="tool-btn" id="btn-list"
+                  aria-label="Vista lista" title="Vista lista">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6"  x2="21" y2="6"/>
+              <line x1="8" y1="12" x2="21" y2="12"/>
+              <line x1="8" y1="18" x2="21" y2="18"/>
+              <circle cx="3" cy="6"  r="1" fill="currentColor"/>
+              <circle cx="3" cy="12" r="1" fill="currentColor"/>
+              <circle cx="3" cy="18" r="1" fill="currentColor"/>
+            </svg>
+          </button>
+          <button class="tool-btn" id="btn-copy-dork"
+                  aria-label="Copiar Google Dork al portapapeles" title="Copiar Dork">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dork generado — transparencia para el usuario -->
+      <div class="dork-preview" id="dork-preview">
+        <span class="dork-lbl">Dork:</span>
+        <code class="dork-code" id="dork-code"></code>
+        <a id="dork-link" href="#" target="_blank"
+           rel="noopener noreferrer nofollow" class="dork-link">
+          Abrir en Google
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Grid/lista de resultados -->
+      <div class="results-grid list-view" id="results-grid"
+           role="list" aria-label="Libros encontrados"></div>
+
+      <!-- Paginación -->
+      <nav class="pagination" id="pagination"
+           aria-label="Paginación de resultados" hidden>
+        <button class="page-btn" id="btn-prev"
+                aria-label="Ir a página anterior" disabled>← Anterior</button>
+        <span   class="page-info" id="page-info"></span>
+        <button class="page-btn" id="btn-next"
+                aria-label="Ir a página siguiente">Siguiente →</button>
+      </nav>
+
+    </section><!-- /results-section -->
+
+    <!-- Estado vacío -->
+    <div id="state-empty" class="state-empty" role="alert" aria-live="assertive" hidden>
+      <div class="empty-icon" aria-hidden="true">📚</div>
+      <p class="empty-title">Sin resultados</p>
+      <p class="empty-msg" id="empty-msg">
+        Intenta con otros términos o activa la corrección ortográfica.
+      </p>
+    </div>
+
+    <!-- ╌╌╌ CÓMO FUNCIONA ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ -->
+    <section id="how" class="how-section" aria-labelledby="how-title">
+      <h2 id="how-title" class="section-title">¿Cómo funciona BookDork?</h2>
+      <div class="how-grid">
+        <article class="how-card">
+          <div class="how-icon" aria-hidden="true">🔍</div>
+          <h3>Google Dorks</h3>
+          <p>Construimos consultas con <code>filetype:pdf</code>, <code>intitle:</code>,
+             <code>intext:</code> y <code>site:</code> para hallar solo libros.</p>
+        </article>
+        <article class="how-card">
+          <div class="how-icon" aria-hidden="true">✏️</div>
+          <h3>Corrección inteligente</h3>
+          <p>Meilisearch detecta errores tipográficos y variantes para que encuentres
+             libros aunque escribas con faltas.</p>
+        </article>
+        <article class="how-card">
+          <div class="how-icon" aria-hidden="true">🛡️</div>
+          <h3>Seguridad</h3>
+          <p>Todas las consultas se sanitizan en el backend. Sin inyecciones,
+             CSP activo, rate-limiting y HTTPS/HTTP3 obligatorio.</p>
+        </article>
+        <article class="how-card">
+          <div class="how-icon" aria-hidden="true">⚡</div>
+          <h3>HTTP/3 + QUIC</h3>
+          <p>El servidor corre sobre HTTP/3 para mínima latencia, conexiones
+             más rápidas y búsquedas casi instantáneas.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ╌╌╌ ACERCA ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ -->
+    <section id="about" class="about-section" aria-labelledby="about-title">
+      <h2 id="about-title" class="section-title">Aviso legal</h2>
+      <p class="about-text">
+        BookDork <strong>no aloja ni distribuye ningún archivo</strong>.
+        Solo genera consultas de búsqueda avanzada y muestra resultados de la web pública.
+        El acceso a cualquier libro debe respetar los derechos de autor y la legislación
+        vigente en tu país. El motor de búsqueda filtra estrictamente formatos de libro.
+      </p>
+    </section>
+
+  </main><!-- /main -->
+
+  <!-- ░░░░░ PIE DE PÁGINA ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <footer class="site-footer" role="contentinfo">
+    <p class="footer-legal">
+      BookDork no almacena archivos protegidos por derechos de autor.
+      Úsalo responsablemente.
+    </p>
+    <p class="footer-copy">© 2025 BookDork · HTTP/3 · Meilisearch · Open Source</p>
+  </footer>
+
+  <!-- ░░░░░ TOAST (notificaciones) ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <div id="toast" class="toast"
+       role="alert" aria-live="assertive" aria-atomic="true" hidden></div>
+
+  <!-- ░░░░░ SCRIPTS ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ -->
+  <script src="js/utils.js"     defer nonce="NONCE_VALUE"></script>
+  <script src="js/dork.js"      defer nonce="NONCE_VALUE"></script>
+  <script src="js/search.js"    defer nonce="NONCE_VALUE"></script>
+  <script src="js/ui.js"        defer nonce="NONCE_VALUE"></script>
+  <script src="js/canvas-bg.js" defer nonce="NONCE_VALUE"></script>
+
+</body>
+</html>
